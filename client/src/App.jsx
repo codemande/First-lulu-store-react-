@@ -4,8 +4,10 @@ import Home from "./pages/Home.jsx";
 import Products from "./pages/Products.jsx";
 import Product from "./pages/Product";
 import Cart from "./pages/Cart.jsx";
+import ThankYou from "./pages/ThankYou.jsx"
 import Track from "./pages/Track.jsx";
 import Admin from "./pages/Admin.jsx";
+import Checkout from "./pages/Checkout.jsx";
 import { Login, Signup } from "./pages/Auth.jsx";
 
 export default function App(){
@@ -17,6 +19,8 @@ export default function App(){
         <Route path="/products" element={<Products/>} />
         <Route path="/product/:slug" element={<Product />} />
         <Route path="/cart" element={<Cart/>} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/thank-you" element={<ThankYou />} />
         <Route path="/track/:ref?" element={<Track/>} />
         <Route path="/admin" element={<Admin/>} />
         <Route path="/login" element={<Login/>} />

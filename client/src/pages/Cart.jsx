@@ -111,16 +111,24 @@ export default function Cart() {
         }}
       >
         <h3>Total: ₦{total.toLocaleString()}</h3>
-        <button
+        <Link
+          to="/checkout"
           className="btn"
           style={{
             marginTop: "1rem",
             background: "var(--accent)",
             border: "none",
+            display: "inline-block",
+            textAlign: "center",
+            padding: "0.75rem 1.5rem",
+            borderRadius: "6px",
+            color: "#fff",
+            textDecoration: "none"
           }}
         >
           Proceed to Checkout
-        </button>
+        </Link>
+
       </div>
     </div>
   );
