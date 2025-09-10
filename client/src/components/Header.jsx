@@ -9,7 +9,9 @@ export default function Header() {
   const nav = useNavigate();
 
   const { cart } = useCart();
-  const cartCount = cart.length;
+
+  // ✅ count total quantity instead of cart.length
+  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
   function onSubmit(e) {
     e.preventDefault();
@@ -20,11 +22,11 @@ export default function Header() {
     }
   }
 
-   useEffect(() => {
+  useEffect(() => {
     function handleScroll() {
       requestAnimationFrame(() => {
         setScrolled(window.scrollY > 10);
-      })
+      });
     }
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
@@ -56,7 +58,9 @@ export default function Header() {
             <Link to="/cart" style={{ position: "relative" }}>
               🛒
               {cartCount > 0 && (
-                <span className="cart-count">{cartCount}</span>
+                <span key={cartCount} className="cart-count bounce">
+                  {cartCount}
+                </span>
               )}
             </Link>
           </li>
@@ -77,9 +81,17 @@ export default function Header() {
         <div className="mobile-nav">
           <Link to="/products" onClick={() => setMenuOpen(false)}>Products</Link>
           <Link to="/track" onClick={() => setMenuOpen(false)}>Track Order</Link>
-          <Link to="/cart" onClick={() => setMenuOpen(false)}>
-            🛒 Cart {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+
+          <Link to="/cart" onClick={() => setMenuOpen(false)} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+            <span style={{ position: "relative" }}>
+              🛒
+              {cartCount > 0 && (
+                <span className="cart-count">{cartCount}</span>
+              )}
+            </span>
+            Cart
           </Link>
+
           <Link to="/login" onClick={() => setMenuOpen(false)}>👤 Account</Link>
         </div>
       )}

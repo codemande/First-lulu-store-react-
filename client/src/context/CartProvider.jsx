@@ -4,18 +4,40 @@ import { CartContext } from "./CartContext.jsx";
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
 
-  // Add to cart
-  const addToCart = (product) => {
-    setCart((prev) => [...prev, product]);
-  };
+  // ✅ Add or increase product in cart
+  function addToCart(product, qty = 1) {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.id === product.id);
+      if (existing) {
+        return prev.map((item) =>
+          item.id === product.id
+            ? { ...item, qty: item.qty + qty }
+            : item
+        );
+      }
+      return [...prev, { ...product, qty }];
+    });
+  }
 
-  // Remove from cart
-  const removeFromCart = (id) => {
+  // ✅ Update quantity directly
+  function updateQty(id, qty) {
+    if (qty <= 0) {
+      return removeFromCart(id);
+    }
+    setCart((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, qty } : item
+      )
+    );
+  }
+
+  // ✅ Remove from cart
+  function removeFromCart(id) {
     setCart((prev) => prev.filter((item) => item.id !== id));
-  };
+  }
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart }}>
+    <CartContext.Provider value={{ cart, addToCart, updateQty, removeFromCart }}>
       {children}
     </CartContext.Provider>
   );
