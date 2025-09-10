@@ -20,15 +20,30 @@ export default function Products(){
       <h2 style={{margin:'0 0 1rem'}}>Products {q && `(search: "${q}")`}</h2>
 
       <div className="grid grid-3">
-
-        {items.map(p => (
+        {items.map((p) => (
           <article className="card" key={p.id}>
-            <h3 style={{margin:'0 0 .5rem'}}>{p.name}</h3>
-            <p style={{margin:'0 0 1rem'}}>₦{p.price.toLocaleString()}</p>
-            <Link className="btn" to={`/product/${p.slug}`}>View</Link>
+            {/* ✅ Product Image */}
+            <img
+              src={p.image}
+              alt={p.name}
+              style={{
+                width: "100%",
+                height: "200px",
+                objectFit: "cover",
+                borderRadius: "8px",
+                marginBottom: "0.5rem",
+              }}
+            />
+
+            <h3 style={{ margin: "0 0 .5rem" }}>{p.name}</h3>
+            <p style={{ margin: "0 0 1rem" }}>
+              ₦{p.price.toLocaleString()}
+            </p>
+            <Link className="btn" to={`/product/${p.slug}`}>
+              View
+            </Link>
           </article>
         ))}
-        
       </div>
     </div>
   );
