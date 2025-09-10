@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
+import { useCart } from "../context/useCart.jsx";// 🛒 import cart context
 
 export default function Product() {
   const { slug } = useParams();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [cart, setCart] = useState([]); // 🛒 cart state (temporary, per page load)
+
+  const { addToCart } = useCart(); // get addToCart from context
 
   useEffect(() => {
     axios
@@ -21,11 +23,6 @@ export default function Product() {
       });
   }, [slug]);
 
-  const addToCart = () => {
-    setCart([...cart, product]); // add product into cart array
-    alert(`${product.name} added to cart ✅`);
-  };
-
   if (loading) return <p>Loading...</p>;
   if (!product) return <p>Product not found</p>;
 
@@ -35,10 +32,7 @@ export default function Product() {
         ← Back to Products
       </Link>
 
-      <div
-        className="card"
-        style={{ display: "flex", gap: "2rem", alignItems: "flex-start" }}
-      >
+      <div className="card" style={{ display: "flex", gap: "2rem" }}>
         <img
           src={product.image}
           alt={product.name}
@@ -52,11 +46,11 @@ export default function Product() {
           </p>
           <p>{product.description}</p>
 
-          {/* 🛒 Add to Cart Button */}
+          {/* 🛒 Global Add to Cart */}
           <button
             className="btn"
             style={{ marginTop: "1rem" }}
-            onClick={addToCart}
+            onClick={() => addToCart(product)}
           >
             Add to Cart
           </button>
