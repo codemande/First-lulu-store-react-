@@ -13,43 +13,51 @@ export default function Checkout() {
     address: "",
   });
 
-  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+
+  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
   function handleSubmit(e) {
-    e.preventDefault();
+  e.preventDefault();
 
-    //create unique order reference
-    const orderRef = "LULU" + Math.floor(100000 + Math.random() * 900000);
+  const orderData = {
+    items: cart,
+    customer: form,
+    total,
+    ref: Math.floor(Math.random() * 1000000), // unique reference
+    date: new Date().toISOString(),
+  };
 
-    const orderData = {
-      ref: orderRef,
-      items: cart,
-      customer: form,
-      total,
-      date: new Date().toLocaleString(),
-    };
+  // ✅ Save to localStorage
+  const orders = JSON.parse(localStorage.getItem("orders")) || [];
+  orders.push(orderData);
+  localStorage.setItem("orders", JSON.stringify(orders));
 
-    //Save order to localStorage
-    const existingOrders = JSON.parse(localStorage.getItem("orders")) || [];
-    existingOrders.push(orderData);
-    localStorage.setItem("orders", JSON.stringify(existingOrders));
+  clearCart(); // empty cart
+  navigate("/thank-you", { state: { orderData } });
+}
 
-
-    console.log("Order placed:", orderData);
-
-    clearCart(); // empty cart
-    navigate("/thank-you", { state: { order: orderData } }); // pass order
-  }
 
   if (cart.length === 0) {
     return (
-      <div className="container" style={{ padding: "2rem 0" }}>
+      <div className="container" style={{ padding: "2rem 0", textAlign: "center" }}>
         <h2>Your cart is empty 🛒</h2>
-        <Link to="/products" className="btn" style={{ marginTop: "1rem" }}>
+        <Link
+          to="/products"
+          className="btn"
+          style={{
+            marginTop: "1rem",
+            background: "var(--accent)",
+            border: "none",
+            padding: "0.75rem 1.5rem",
+            borderRadius: "6px",
+            color: "#fff",
+            textDecoration: "none",
+          }}
+        >
           Browse Products
         </Link>
       </div>
@@ -58,23 +66,14 @@ export default function Checkout() {
 
   return (
     <div className="container" style={{ padding: "2rem 0" }}>
-      <h2>Checkout</h2>
+      <h2 style={{ marginBottom: "1.5rem" }}>Checkout</h2>
 
-      {/* ✅ Order Summary */}
-      <div className="card" style={{ marginBottom: "2rem" }}>
+      {/* Order Summary */}
+      <div className="card order-summary">
         <h3>Order Summary</h3>
         {cart.map((item) => (
-          <div
-            key={item.id}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              margin: "0.5rem 0",
-            }}
-          >
-            <span>
-              {item.name} (×{item.qty})
-            </span>
+          <div key={item.id} className="order-item">
+            <span>{item.name} (x{item.qty})</span>
             <span>₦{(item.price * item.qty).toLocaleString()}</span>
           </div>
         ))}
@@ -82,10 +81,9 @@ export default function Checkout() {
         <h3>Total: ₦{total.toLocaleString()}</h3>
       </div>
 
-      {/* ✅ Checkout Form */}
-      <form onSubmit={handleSubmit} className="card" style={{ display: "grid", gap: "0.75rem" }}>
+      {/* Checkout Form */}
+      <form className="card checkout-form" onSubmit={handleSubmit}>
         <h3>Shipping Information</h3>
-
         <input
           type="text"
           name="name"
@@ -116,17 +114,13 @@ export default function Checkout() {
           value={form.address}
           onChange={handleChange}
           required
-          rows="3"
         ></textarea>
 
-        <button
-          type="submit"
-          className="btn"
-          style={{ marginTop: "1rem", background: "var(--accent)", border: "none" }}
-        >
+        <button type="submit" className="btn submit-btn">
           Place Order
         </button>
       </form>
+
     </div>
   );
 }
