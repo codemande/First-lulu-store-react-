@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import Header from "./components/Header.jsx";
 import Home from "./pages/Home.jsx";
 import Products from "./pages/Products.jsx";
+import Product from "./pages/Product";
 import Cart from "./pages/Cart.jsx";
 import Track from "./pages/Track.jsx";
 import Admin from "./pages/Admin.jsx";
@@ -14,13 +15,19 @@ export default function App(){
       <Routes>
         <Route path="/" element={<Home/>} />
         <Route path="/products" element={<Products/>} />
-        <Route path="/product/:slug" element={<div className="container" style={{padding:'2rem 0'}}><h2>Product Detail</h2></div>} />
+        <Route path="/product/:slug" element={<Product />} />
         <Route path="/cart" element={<Cart/>} />
         <Route path="/track/:ref?" element={<Track/>} />
         <Route path="/admin" element={<Admin/>} />
         <Route path="/login" element={<Login/>} />
         <Route path="/signup" element={<Signup/>} />
-        <Route path="*" element={<div className="container" style={{padding:'2rem 0'}}><h2>Not found</h2></div>} />
+        <Route 
+          path="*" 
+          element={
+            <div className="container" style={{padding:'2rem 0'}}>
+              <h2>Not found</h2>
+            </div>} 
+        />
       </Routes>
     </>
   )
