@@ -502,3 +502,33 @@ input.search:focus {
 .thankyou-card li {
   margin-bottom: 0.3rem;
 }
+
+
+/* === TRACK ORDER PAGE RESPONSIVENESS === */
+@media (max-width: 768px) {
+  .track-form {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .track-form input,
+  .track-form button {
+    width: 100%;
+    flex: none;
+  }
+
+  .track-order-card {
+    padding: 1rem;
+  }
+
+  .track-order-card .order-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: flex-start;
+  }
+
+  .track-order-card .order-item span {
+    width: 100%;
+  }
+}
