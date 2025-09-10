@@ -22,7 +22,7 @@ export default function ThankYou() {
       <h2>🎉 Thank you for your order, {order.customer.name}!</h2>
       <p>Your order has been placed successfully.</p>
 
-      {/* ✅ Order Summary Card */}
+      {/* Order Summary Card */}
       <div className="thankyou-card">
         <h3>Order Summary</h3>
         <p><strong>Reference:</strong> #{order.ref}</p>

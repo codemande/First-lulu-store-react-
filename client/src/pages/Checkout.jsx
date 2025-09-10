@@ -22,7 +22,7 @@ export default function Checkout() {
   function handleSubmit(e) {
     e.preventDefault();
 
-    // ✅ create unique order reference
+    //create unique order reference
     const orderRef = "LULU" + Math.floor(100000 + Math.random() * 900000);
 
     const orderData = {
@@ -33,7 +33,13 @@ export default function Checkout() {
       date: new Date().toLocaleString(),
     };
 
-    console.log("📦 Order placed:", orderData);
+    //Save order to localStorage
+    const existingOrders = JSON.parse(localStorage.getItem("orders")) || [];
+    existingOrders.push(orderData);
+    localStorage.setItem("orders", JSON.stringify(existingOrders));
+
+
+    console.log("Order placed:", orderData);
 
     clearCart(); // empty cart
     navigate("/thank-you", { state: { order: orderData } }); // pass order
