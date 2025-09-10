@@ -458,3 +458,47 @@ input.search:focus {
   font-size: 0.7rem;
   padding: 1px 5px;
 }
+
+
+/* ===== THANK YOU PAGE ===== */
+.thankyou {
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.thankyou h2 {
+  margin-bottom: 0.5rem;
+  color: var(--accent);
+}
+
+.thankyou p {
+  margin-bottom: 1.5rem;
+}
+
+.thankyou-card {
+  margin: 2rem auto;
+  padding: 1.5rem;
+  max-width: 500px;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--muted);
+  text-align: left;
+}
+
+.thankyou-card h3 {
+  margin-top: 0;
+  color: var(--text);
+}
+
+.thankyou-card h4 {
+  margin: 1rem 0 0.5rem;
+}
+
+.thankyou-card ul {
+  padding-left: 1.2rem;
+  margin: 0.5rem 0;
+}
+
+.thankyou-card li {
+  margin-bottom: 0.3rem;
+}

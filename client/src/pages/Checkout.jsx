@@ -4,7 +4,7 @@ import { useState } from "react";
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const { cart, clearCart } = useCart(); // ✅ get clearCart
+  const { cart, clearCart } = useCart();
 
   const [form, setForm] = useState({
     name: "",
@@ -21,16 +21,22 @@ export default function Checkout() {
 
   function handleSubmit(e) {
     e.preventDefault();
+
+    // ✅ create unique order reference
+    const orderRef = "LULU" + Math.floor(100000 + Math.random() * 900000);
+
     const orderData = {
+      ref: orderRef,
       items: cart,
       customer: form,
       total,
+      date: new Date().toLocaleString(),
     };
+
     console.log("📦 Order placed:", orderData);
 
-    clearCart(); //empty cart
-    // 👉 redirect to a "thank you" page
-    navigate("/thank-you", { state: { orderData } });
+    clearCart(); // empty cart
+    navigate("/thank-you", { state: { order: orderData } }); // pass order
   }
 
   if (cart.length === 0) {
@@ -48,12 +54,21 @@ export default function Checkout() {
     <div className="container" style={{ padding: "2rem 0" }}>
       <h2>Checkout</h2>
 
-      {/* Order Summary */}
+      {/* ✅ Order Summary */}
       <div className="card" style={{ marginBottom: "2rem" }}>
         <h3>Order Summary</h3>
         {cart.map((item) => (
-          <div key={item.id} style={{ display: "flex", justifyContent: "space-between", margin: "0.5rem 0" }}>
-            <span>{item.name} (x{item.qty})</span>
+          <div
+            key={item.id}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              margin: "0.5rem 0",
+            }}
+          >
+            <span>
+              {item.name} (×{item.qty})
+            </span>
             <span>₦{(item.price * item.qty).toLocaleString()}</span>
           </div>
         ))}
@@ -61,9 +76,10 @@ export default function Checkout() {
         <h3>Total: ₦{total.toLocaleString()}</h3>
       </div>
 
-      {/* Checkout Form */}
-      <form onSubmit={handleSubmit} className="card">
+      {/* ✅ Checkout Form */}
+      <form onSubmit={handleSubmit} className="card" style={{ display: "grid", gap: "0.75rem" }}>
         <h3>Shipping Information</h3>
+
         <input
           type="text"
           name="name"
@@ -94,9 +110,14 @@ export default function Checkout() {
           value={form.address}
           onChange={handleChange}
           required
+          rows="3"
         ></textarea>
 
-        <button type="submit" className="btn btn-primary" style={{ marginTop: "1rem" }}>
+        <button
+          type="submit"
+          className="btn"
+          style={{ marginTop: "1rem", background: "var(--accent)", border: "none" }}
+        >
           Place Order
         </button>
       </form>
