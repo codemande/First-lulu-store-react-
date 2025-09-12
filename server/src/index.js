@@ -4,7 +4,6 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import pool from './db.js';
 
-
 dotenv.config();
 
 const app = express();
@@ -12,53 +11,172 @@ app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-app.get('/api/health', (req, res) => res.json({ ok: true, service: 'lulu-server' }));
+// ====== ADMIN AUTH SETUP ======
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@example.com';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'secret123';
+const ADMIN_TOKEN = 'ADMIN_TOKEN_123'; // static token
 
-// Temporary in-memory products so the frontend has something to render today:
-// const products = [
-//   { id: 1, name: 'White Sneakers', price: 32000, image: 'placeholder-sneakers', slug: 'white-sneakers' },
-//   { id: 2, name: 'Wireless Earbuds', price: 18000, image: 'placeholder-earbuds', slug: 'wireless-earbuds' },
-// ];
+// Admin login
+app.post('/api/admin/login', (req, res) => {
+  const { email, password } = req.body;
+  if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+    return res.json({ token: ADMIN_TOKEN });
+  }
+  return res.status(401).json({ error: 'Invalid credentials' });
+});
 
-app.get('/api/products',  async(req, res) => {
+// Middleware to protect admin-only routes
+function requireAdmin(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.split(' ')[1];
+  if (token === ADMIN_TOKEN) return next();
+  return res.status(403).json({ error: 'Not authorized' });
+}
+
+// ====== ROUTES ======
+
+// Health check
+app.get('/api/health', (req, res) =>
+  res.json({ ok: true, service: 'lulu-server' })
+);
+
+// ---------- PRODUCTS ----------
+
+// Get all products (public)
+app.get('/api/products', async (req, res) => {
   try {
     const q = (req.query.query || '').toLowerCase();
     let result;
-    if(q){
+    if (q) {
       result = await pool.query(
-        "SELECT * FROM products WHERE LOWER(name) LIKE $1",
+        'SELECT * FROM products WHERE LOWER(name) LIKE $1',
         [`%${q}%`]
       );
     } else {
-      result = await pool.query("SELECT * FROM products ORDER BY id DESC");
+      result = await pool.query('SELECT * FROM products ORDER BY id DESC');
     }
     res.json(result.rows);
-  } catch (err){
+  } catch (err) {
+    console.error('Error fetching products', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// Get single product by slug (public)
+app.get('/api/products/:slug', async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const result = await pool.query(
+      'SELECT * FROM products WHERE slug = $1',
+      [slug]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error fetching product', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// Create product (admin only)
+app.post('/api/products', requireAdmin, async (req, res) => {
+  try {
+    const { name, price, image, description, slug } = req.body;
+    const result = await pool.query(
+      'INSERT INTO products (name, price, image, description, slug) VALUES ($1,$2,$3,$4,$5) RETURNING *',
+      [name, price, image, description, slug]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Error creating product', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// Update product (admin only)
+app.put('/api/products/:id', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, price, image, description, slug } = req.body;
+    const result = await pool.query(
+      'UPDATE products SET name=$1, price=$2, image=$3, description=$4, slug=$5 WHERE id=$6 RETURNING *',
+      [name, price, image, description, slug, id]
+    );
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error updating product', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// Delete product (admin only)
+app.delete('/api/products/:id', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query('DELETE FROM products WHERE id=$1', [id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error deleting product', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// ---------- ORDERS ----------
+
+// Create order (public)
+app.post('/api/orders', async (req, res) => {
+  try {
+    const { user_id, status, total_amount, shipping_option, tracking_ref } = req.body;
+
+    if (!user_id || !status || !total_amount || !shipping_option || !tracking_ref) {
+      return res.status(400).json({ error: 'All fields are required' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO orders (user_id, status, total_amount, shipping_option, tracking_ref)
+       VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+      [user_id, status, total_amount, shipping_option, tracking_ref]
+    );
+
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Error creating order', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// Get all orders (admin only)
+app.get('/api/orders', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, user_id, status, total_amount, shipping_option, tracking_ref, created_at
+       FROM orders
+       ORDER BY created_at DESC`
+    );
+
+    // transform DB fields to match what frontend expects for now
+    const orders = result.rows.map(o => ({
+      ref: o.tracking_ref || o.id,
+      name: `User #${o.user_id}`,
+      total: o.total_amount,
+      status: o.status,
+      shipping: o.shipping_option,
+      created_at: o.created_at,
+      items: [] // later you will populate this from an order_items table
+    }));
+
+    res.json(orders);
+  } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'server error' });
   }
 });
 
-// Get single product by slug
-app.get('/api/products/:slug', async (req, res) => {
-  try {
-    const { slug } = req.params;
-    const result = await pool.query(
-      "SELECT * FROM products WHERE slug = $1",
-      [slug]
-    );
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: "Product not found" });
-    }
-
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "server error" });
-  }
-});
-
-
+// ====== START SERVER ======
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+app.listen(PORT, () =>
+  console.log(`API running on http://localhost:${PORT}`)
+);
