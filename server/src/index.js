@@ -156,7 +156,6 @@ app.get('/api/orders', requireAdmin, async (req, res) => {
        ORDER BY created_at DESC`
     );
 
-    // transform DB fields to match what frontend expects for now
     const orders = result.rows.map(o => ({
       ref: o.tracking_ref || o.id,
       name: `User #${o.user_id}`,
@@ -164,16 +163,52 @@ app.get('/api/orders', requireAdmin, async (req, res) => {
       status: o.status,
       shipping: o.shipping_option,
       created_at: o.created_at,
-      items: [] // later you will populate this from an order_items table
+      items: [] 
     }));
 
     res.json(orders);
   } catch (err) {
-    console.error(err);
+    console.error('Error fetching orders', err);
     res.status(500).json({ error: 'server error' });
   }
 });
 
+// Update order (admin only)
+app.put('/api/orders/:id', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, shipping_option, tracking_ref } = req.body;
+
+    const result = await pool.query(
+      `UPDATE orders 
+       SET status=$1, shipping_option=$2, tracking_ref=$3 
+       WHERE id=$4 
+       RETURNING *`,
+      [status, shipping_option, tracking_ref, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error updating order', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// Delete order (admin only)
+app.delete('/api/orders/:id', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query('DELETE FROM orders WHERE id=$1', [id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error deleting order', err);
+    res.status(500).json({ error: 'server error' });
+  }
+});
 
 // ====== START SERVER ======
 const PORT = process.env.PORT || 4000;
