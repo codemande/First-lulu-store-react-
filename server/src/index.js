@@ -2,35 +2,68 @@ import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import jwt from 'jsonwebtoken';
 import pool from './db.js';
 
 dotenv.config();
 
 const app = express();
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+
+app.use(cors({
+  origin: 'http://localhost:5173',
+  credentials: true
+}));
+
 app.use(express.json());
 app.use(cookieParser());
 
 // ====== ADMIN AUTH SETUP ======
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@example.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'secret123';
-const ADMIN_TOKEN = 'ADMIN_TOKEN_123'; // static token
+const JWT_SECRET = process.env.JWT_SECRET || 'supersecretjwt'; // add this in .env
 
 // Admin login
 app.post('/api/admin/login', (req, res) => {
   const { email, password } = req.body;
+
   if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-    return res.json({ token: ADMIN_TOKEN });
+    const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '1d' });
+
+    // Optional cookie
+    res.cookie('adminToken', token, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: false
+    });
+
+    return res.json({ token });
   }
+
   return res.status(401).json({ error: 'Invalid credentials' });
+});
+
+// Admin logout
+app.post('/api/admin/logout', (req, res) => {
+  res.clearCookie('adminToken');
+  res.json({ success: true });
 });
 
 // Middleware to protect admin-only routes
 function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization || '';
-  const token = authHeader.split(' ')[1];
-  if (token === ADMIN_TOKEN) return next();
-  return res.status(403).json({ error: 'Not authorized' });
+  const token = authHeader.split(' ')[1] || req.cookies.adminToken;
+
+  if (!token) {
+    return res.status(403).json({ error: 'No token provided' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.role !== 'admin') throw new Error();
+    next();
+  } catch (err) {
+    return res.status(403).json({ error: 'Not authorized' });
+  }
 }
 
 // ====== ROUTES ======
@@ -42,7 +75,6 @@ app.get('/api/health', (req, res) =>
 
 // ---------- PRODUCTS ----------
 
-// Get all products (public)
 app.get('/api/products', async (req, res) => {
   try {
     const q = (req.query.query || '').toLowerCase();
@@ -62,7 +94,6 @@ app.get('/api/products', async (req, res) => {
   }
 });
 
-// Get single product by slug (public)
 app.get('/api/products/:slug', async (req, res) => {
   try {
     const { slug } = req.params;
@@ -80,7 +111,6 @@ app.get('/api/products/:slug', async (req, res) => {
   }
 });
 
-// Create product (admin only)
 app.post('/api/products', requireAdmin, async (req, res) => {
   try {
     const { name, price, image, description, slug } = req.body;
@@ -95,7 +125,6 @@ app.post('/api/products', requireAdmin, async (req, res) => {
   }
 });
 
-// Update product (admin only)
 app.put('/api/products/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
@@ -111,7 +140,6 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Delete product (admin only)
 app.delete('/api/products/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
@@ -125,7 +153,6 @@ app.delete('/api/products/:id', requireAdmin, async (req, res) => {
 
 // ---------- ORDERS ----------
 
-// Create order (public)
 app.post('/api/orders', async (req, res) => {
   try {
     const { user_id, status, total_amount, shipping_option, tracking_ref } = req.body;
@@ -147,7 +174,6 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
-// Get all orders (admin only)
 app.get('/api/orders', requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
@@ -173,7 +199,6 @@ app.get('/api/orders', requireAdmin, async (req, res) => {
   }
 });
 
-// Update order (admin only)
 app.put('/api/orders/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
@@ -198,7 +223,6 @@ app.put('/api/orders/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Delete order (admin only)
 app.delete('/api/orders/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
