@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import useAdminAuth from "../hooks/useAdminAuth.js";
 
 export default function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { login } = useAdminAuth(); // get login() from context
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -14,9 +16,7 @@ export default function AdminLogin() {
     try {
       const res = await fetch("http://localhost:4000/api/admin/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
 
@@ -25,8 +25,8 @@ export default function AdminLogin() {
       }
 
       const data = await res.json();
-      localStorage.setItem("adminToken", data.token);
-      navigate("/admin"); // go to admin dashboard
+      login(data.token);        // <- update context
+      navigate("/admin");       // <- go to admin dashboard
     } catch (err) {
       setError(err.message || "Login failed");
     }
@@ -41,7 +41,7 @@ export default function AdminLogin() {
           <input
             type="email"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             style={{ width: "100%", padding: "0.5rem" }}
           />
         </div>
@@ -51,7 +51,7 @@ export default function AdminLogin() {
           <input
             type="password"
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             style={{ width: "100%", padding: "0.5rem" }}
           />
         </div>
@@ -65,7 +65,7 @@ export default function AdminLogin() {
             background: "black",
             color: "white",
             border: "none",
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
           Login

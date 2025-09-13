@@ -11,12 +11,11 @@ import Checkout from "./pages/Checkout.jsx";
 import { Login, Signup } from "./pages/Auth.jsx";
 import AdminLogin from "./pages/AdminLogin.jsx";
 
-function isAdminAuthenticated() {
-  // Check if an admin token exists and is not empty
-  return Boolean(localStorage.getItem("adminToken"));
-}
+import useAdminAuth from "./hooks/useAdminAuth.js"; // ✅ <-- import our hook
 
 export default function App() {
+  const { isAuthenticated } = useAdminAuth(); // ✅ get auth state from context
+
   return (
     <>
       <Header />
@@ -33,7 +32,7 @@ export default function App() {
         <Route
           path="/admin"
           element={
-            isAdminAuthenticated() ? <Admin /> : <Navigate to="/admin/login" replace />
+            isAuthenticated ? <Admin /> : <Navigate to="/admin/login" replace />
           }
         />
 
