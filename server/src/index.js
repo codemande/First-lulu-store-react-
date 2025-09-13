@@ -4,6 +4,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import pool from './db.js';
+import { verifyAdmin } from "./authMiddleware.js";
+
 
 dotenv.config();
 
@@ -18,9 +20,9 @@ app.use(express.json());
 app.use(cookieParser());
 
 // ====== ADMIN AUTH SETUP ======
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@example.com';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'secret123';
-const JWT_SECRET = process.env.JWT_SECRET || 'supersecretjwt'; // add this in .env
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const JWT_SECRET = process.env.JWT_SECRET; // add this in .env
 
 // Admin login
 app.post('/api/admin/login', (req, res) => {
@@ -41,6 +43,11 @@ app.post('/api/admin/login', (req, res) => {
 
   return res.status(401).json({ error: 'Invalid credentials' });
 });
+
+app.get("/api/admin/dashboard", verifyAdmin, (req, res) => {
+  res.json({ message: "Welcome Admin! This is your dashboard data." });
+});
+
 
 // Admin logout
 app.post('/api/admin/logout', (req, res) => {
