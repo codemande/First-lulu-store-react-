@@ -4,8 +4,6 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import pool from './db.js';
-import { verifyAdmin } from "./authMiddleware.js";
-
 
 dotenv.config();
 
@@ -22,7 +20,7 @@ app.use(cookieParser());
 // ====== ADMIN AUTH SETUP ======
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const JWT_SECRET = process.env.JWT_SECRET; // add this in .env
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // Admin login
 app.post('/api/admin/login', (req, res) => {
@@ -31,7 +29,6 @@ app.post('/api/admin/login', (req, res) => {
   if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
     const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '1d' });
 
-    // Optional cookie
     res.cookie('adminToken', token, {
       httpOnly: true,
       sameSite: 'strict',
@@ -43,11 +40,6 @@ app.post('/api/admin/login', (req, res) => {
 
   return res.status(401).json({ error: 'Invalid credentials' });
 });
-
-app.get("/api/admin/dashboard", verifyAdmin, (req, res) => {
-  res.json({ message: "Welcome Admin! This is your dashboard data." });
-});
-
 
 // Admin logout
 app.post('/api/admin/logout', (req, res) => {
@@ -80,8 +72,14 @@ app.get('/api/health', (req, res) =>
   res.json({ ok: true, service: 'lulu-server' })
 );
 
-// ---------- PRODUCTS ----------
+// --------- ADD: Admin dashboard (token verification) ----------
+app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
+  // Simple response to validate token on frontend
+  res.json({ ok: true, admin: true });
+});
+// -------------------------------------------------------------
 
+// ---------- PRODUCTS ----------
 app.get('/api/products', async (req, res) => {
   try {
     const q = (req.query.query || '').toLowerCase();
@@ -159,7 +157,6 @@ app.delete('/api/products/:id', requireAdmin, async (req, res) => {
 });
 
 // ---------- ORDERS ----------
-
 app.post('/api/orders', async (req, res) => {
   try {
     const { user_id, status, total_amount, shipping_option, tracking_ref } = req.body;
@@ -196,7 +193,7 @@ app.get('/api/orders', requireAdmin, async (req, res) => {
       status: o.status,
       shipping: o.shipping_option,
       created_at: o.created_at,
-      items: [] 
+      items: []
     }));
 
     res.json(orders);

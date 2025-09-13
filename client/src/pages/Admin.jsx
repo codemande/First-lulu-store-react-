@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 
 export default function Admin() {
-  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem("adminToken"));
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [activeTab, setActiveTab] = useState("products");
 
   const [products, setProducts] = useState([]);
@@ -15,11 +15,23 @@ export default function Admin() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isLoggedIn) {
+    const token = localStorage.getItem("adminToken");
+    if (token) verifyToken(token);
+  }, []);
+
+  async function verifyToken(token) {
+    try {
+      await axios.get("http://localhost:4000/api/admin/dashboard", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setIsLoggedIn(true);
       fetchProducts();
       fetchOrders();
+    } catch {
+      localStorage.removeItem("adminToken");
+      setIsLoggedIn(false);
     }
-  }, [isLoggedIn]);
+  }
 
   function handleLoginChange(e) {
     setLoginForm({ ...loginForm, [e.target.name]: e.target.value });
@@ -30,7 +42,7 @@ export default function Admin() {
     try {
       const res = await axios.post("http://localhost:4000/api/admin/login", loginForm);
       localStorage.setItem("adminToken", res.data.token);
-      setIsLoggedIn(true);
+      verifyToken(res.data.token);
     } catch {
       setError("Invalid email or password");
     }
