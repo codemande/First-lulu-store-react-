@@ -11,10 +11,10 @@ import Checkout from "./pages/Checkout.jsx";
 import { Login, Signup } from "./pages/Auth.jsx";
 import AdminLogin from "./pages/AdminLogin.jsx";
 
-import useAdminAuth from "./hooks/useAdminAuth.js"; // ✅ <-- import our hook
+import useAdminAuth from "./hooks/useAdminAuth.js";
 
 export default function App() {
-  const { isAuthenticated } = useAdminAuth(); // ✅ get auth state from context
+  const { isAuthenticated } = useAdminAuth();  
 
   return (
     <>
